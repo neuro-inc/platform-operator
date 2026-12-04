@@ -96,6 +96,8 @@ spec:
           value: {{ .Values.bootstrap.retention | toJson | quote }}
         - name: GC
           value: {{ .Values.bootstrap.gc | toJson | quote }}
+        - name: SCAN
+          value: {{ merge (dict "enabled" .Values.harbor.trivy.enabled) .Values.bootstrap.scan | toJson | quote }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true

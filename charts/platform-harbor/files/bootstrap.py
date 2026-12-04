@@ -16,6 +16,7 @@ S3_SECRET = os.environ["S3_SECRET"]
 WAIT_SECONDS = int(os.environ.get("WAIT_SECONDS", "900"))
 RETENTION = json.loads(os.environ.get("RETENTION") or "{}")
 GC = json.loads(os.environ.get("GC") or "{}")
+SCAN = json.loads(os.environ.get("SCAN") or "{}")
 ROBOT_PREFIX = "robot$"
 REQUIRED = {
     "ROBOT_USERNAME": (CREDENTIALS_SECRET, "username"),
@@ -398,6 +399,66 @@ def ensure_gc():
     log(f"garbage collection scheduled at {GC['schedule']}")
 
 
+def read_scan_all():
+    status, current = harbor("GET", "/system/scanAll/schedule")
+    if status != 200:
+        fail(f"reading scan all schedule failed: {status} {current}")
+    if not current or not current.get("schedule") or current["schedule"].get("type") in (None, "", "None"):
+        return None
+    return {k: current["schedule"].get(k) for k in ("type", "cron")}
+
+
+def ensure_auto_scan(on_push):
+    status, project = harbor("GET", f"/projects/{urllib.parse.quote(PROJECT)}")
+    if status != 200:
+        fail(f"reading project {PROJECT} failed: {status} {project}")
+    desired = "true" if on_push else "false"
+    if (project.get("metadata") or {}).get("auto_scan", "false") == desired:
+        log(f"scan on push for {PROJECT} is {desired}")
+        return
+    status, body = harbor("PUT", f"/projects/{urllib.parse.quote(PROJECT)}", {"metadata": {"auto_scan": desired}})
+    if status != 200:
+        fail(f"setting scan on push for {PROJECT} failed: {status} {body}")
+    status, project = harbor("GET", f"/projects/{urllib.parse.quote(PROJECT)}")
+    if status != 200 or (project.get("metadata") or {}).get("auto_scan") != desired:
+        fail(f"scan on push for {PROJECT} is not {desired} after the update: {status} {project}")
+    log(f"scan on push for {PROJECT} set to {desired}")
+
+
+def ensure_scan():
+    if not SCAN.get("enabled"):
+        log("scanning is not managed")
+        return
+    status, scanners = harbor("GET", "/scanners")
+    if status != 200:
+        fail(f"listing scanners failed: {status} {scanners}")
+    default = next((s for s in scanners if s.get("is_default") and not s.get("disabled")), None)
+    if default is None:
+        fail(f"no enabled default scanner: {[s.get('name') for s in scanners]}")
+    log(f"default scanner is {default['name']}")
+    ensure_auto_scan(SCAN.get("onPush", True))
+    current = read_scan_all()
+    cron = SCAN.get("schedule") or ""
+    if not cron:
+        if current is None:
+            log("scan all is not scheduled")
+            return
+        status, body = harbor("PUT", "/system/scanAll/schedule", {"schedule": {"type": "None"}})
+        if status != 200 or read_scan_all() is not None:
+            fail(f"removing scan all schedule failed: {status} {body}")
+        log("scan all schedule removed")
+        return
+    desired = {"type": "Custom", "cron": cron}
+    if current == desired:
+        log("scan all schedule is up to date")
+        return
+    method, expected = ("POST", 201) if current is None else ("PUT", 200)
+    status, body = harbor(method, "/system/scanAll/schedule", {"schedule": desired})
+    if status != expected or read_scan_all() != desired:
+        fail(f"scheduling scan all failed: {status} {body}")
+    log(f"scan all scheduled at {cron}")
+
+
 def main():
     robot = check_secrets()
     wait_for_harbor()
@@ -406,6 +467,7 @@ def main():
     ensure_robot(*robot)
     ensure_retention()
     ensure_gc()
+    ensure_scan()
     log("bootstrap finished")
 
 

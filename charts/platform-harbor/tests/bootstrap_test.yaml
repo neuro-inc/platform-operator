@@ -219,3 +219,34 @@ tests:
     template: templates/bootstrap-job.yaml
     asserts:
       - notFailedTemplate: {}
+  - it: should leave scanning unmanaged while trivy is off
+    template: templates/bootstrap-job.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCAN
+            value: '{"enabled":false,"onPush":true,"schedule":"0 0 4 * * *"}'
+  - it: should manage scanning when trivy is on
+    set:
+      harbor.trivy.enabled: true
+    template: templates/bootstrap-job.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCAN
+            value: '{"enabled":true,"onPush":true,"schedule":"0 0 4 * * *"}'
+  - it: should pass scan settings to the script
+    set:
+      harbor.trivy.enabled: true
+      bootstrap.scan:
+        onPush: false
+        schedule: ""
+    template: templates/bootstrap-job.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCAN
+            value: '{"enabled":true,"onPush":false,"schedule":""}'

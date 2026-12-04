@@ -12,6 +12,8 @@ harbor:
         storageClass: {{ . }}
       redis:
         storageClass: {{ . }}
+      trivy:
+        storageClass: {{ . }}
     {{- end }}
     imageChartStorage:
       s3:
@@ -27,6 +29,8 @@ harbor:
   nginx:
     priorityClassName: {{ $priorityClassName }}
   portal:
+    priorityClassName: {{ $priorityClassName }}
+  trivy:
     priorityClassName: {{ $priorityClassName }}
   database:
     internal:
