@@ -58,3 +58,24 @@ tests:
           value:
             size: 20Gi
             storageClass: standard
+  - it: should give trivy the storage and priority classes
+    set:
+      argocdApplications.harbor.enabled: true
+      argocdApplications.harbor.s3:
+        endpoint: https://s3.example.com
+        region: r1
+        bucket: harbor-images
+      argocdApplications.harbor.values:
+        harbor:
+          trivy:
+            enabled: true
+    asserts:
+      - equal:
+          path: spec.source.helm.valuesObject.harbor.persistence.persistentVolumeClaim.trivy
+          value:
+            storageClass: standard
+      - equal:
+          path: spec.source.helm.valuesObject.harbor.trivy
+          value:
+            enabled: true
+            priorityClassName: platform-services

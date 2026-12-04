@@ -19,7 +19,7 @@ should match snapshot:
       template:
         metadata:
           annotations:
-            checksum/script: 2be183a482121fdd32924c757be749b5a4640379b64c8cfd1d7e56922f8790f6
+            checksum/script: 2a531363977f1b8b9d8da6f488526af6bf49f50fd1dee9e8f9583039ff042626
           labels:
             app: platform-harbor
             chart: platform-harbor-1.0.0
@@ -78,6 +78,8 @@ should match snapshot:
                   value: '{"enabled":false,"rules":[],"schedule":"0 0 1 * * 6"}'
                 - name: GC
                   value: '{"deleteUntagged":true,"enabled":false,"schedule":"0 0 3 * * 0","workers":1}'
+                - name: SCAN
+                  value: '{"enabled":false,"onPush":true,"schedule":"0 0 4 * * *"}'
               image: python:3.13-alpine@sha256:2d9aefe2fef018a7eb2c13064c89c71929800fd2e5dccdbf52ea5da5bb8d929a
               imagePullPolicy: IfNotPresent
               name: bootstrap

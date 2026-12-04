@@ -43,12 +43,16 @@ should match snapshot when enabled:
                     storageClass: standard
                   redis:
                     storageClass: standard
+                  trivy:
+                    storageClass: standard
               portal:
                 priorityClassName: platform-services
               redis:
                 internal:
                   priorityClassName: platform-services
               registry:
+                priorityClassName: platform-services
+              trivy:
                 priorityClassName: platform-services
         repoURL: ghcr.io/neuro-inc/helm-charts/platform-compute
         targetRevision: 1.0.0
