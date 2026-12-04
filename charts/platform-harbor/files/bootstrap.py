@@ -65,8 +65,8 @@ def basic(username, password):
     return {"Authorization": "Basic " + base64.b64encode(f"{username}:{password}".encode()).decode()}
 
 
-def harbor(method, path, body=None):
-    return call(f"{API_URL}{path}", method, body, basic(*ADMIN))
+def harbor(method, path, body=None, headers=None):
+    return call(f"{API_URL}{path}", method, body, {**basic(*ADMIN), **(headers or {})})
 
 
 def check_secrets():
@@ -409,33 +409,49 @@ def read_scan_all():
 
 
 def ensure_auto_scan(on_push):
-    status, project = harbor("GET", f"/projects/{urllib.parse.quote(PROJECT)}")
+    path = f"/projects/{urllib.parse.quote(PROJECT)}"
+    by_name = {"X-Is-Resource-Name": "true"}
+    status, project = harbor("GET", path, headers=by_name)
     if status != 200:
         fail(f"reading project {PROJECT} failed: {status} {project}")
     desired = "true" if on_push else "false"
     if (project.get("metadata") or {}).get("auto_scan", "false") == desired:
         log(f"scan on push for {PROJECT} is {desired}")
         return
-    status, body = harbor("PUT", f"/projects/{urllib.parse.quote(PROJECT)}", {"metadata": {"auto_scan": desired}})
+    status, body = harbor("PUT", path, {"metadata": {"auto_scan": desired}}, by_name)
     if status != 200:
         fail(f"setting scan on push for {PROJECT} failed: {status} {body}")
-    status, project = harbor("GET", f"/projects/{urllib.parse.quote(PROJECT)}")
+    status, project = harbor("GET", path, headers=by_name)
     if status != 200 or (project.get("metadata") or {}).get("auto_scan") != desired:
         fail(f"scan on push for {PROJECT} is not {desired} after the update: {status} {project}")
     log(f"scan on push for {PROJECT} set to {desired}")
+
+
+def wait_for_scanner():
+    deadline = time.monotonic() + WAIT_SECONDS
+    while True:
+        status, scanners = harbor("GET", "/scanners?page_size=100")
+        if status != 200:
+            fail(f"listing scanners failed: {status} {scanners}")
+        default = next((s for s in scanners if s.get("is_default") and not s.get("disabled")), None)
+        if default is None:
+            log(f"no enabled default scanner yet: {[s.get('name') for s in scanners]}")
+        else:
+            status, body = harbor("GET", f"/scanners/{default['uuid']}/metadata")
+            if status == 200:
+                log(f"default scanner {default['name']} answers")
+                return
+            log(f"default scanner {default['name']} does not answer yet: {status} {body}")
+        if time.monotonic() > deadline:
+            fail(f"no healthy default scanner in {WAIT_SECONDS}s")
+        time.sleep(10)
 
 
 def ensure_scan():
     if not SCAN.get("enabled"):
         log("scanning is not managed")
         return
-    status, scanners = harbor("GET", "/scanners")
-    if status != 200:
-        fail(f"listing scanners failed: {status} {scanners}")
-    default = next((s for s in scanners if s.get("is_default") and not s.get("disabled")), None)
-    if default is None:
-        fail(f"no enabled default scanner: {[s.get('name') for s in scanners]}")
-    log(f"default scanner is {default['name']}")
+    wait_for_scanner()
     ensure_auto_scan(SCAN.get("onPush", True))
     current = read_scan_all()
     cron = SCAN.get("schedule") or ""

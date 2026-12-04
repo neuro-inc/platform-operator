@@ -15,6 +15,7 @@ bootstrap:
     deleteUntagged: true
     workers: 1
   scan:
+    enabled: true
     onPush: true
     schedule: "0 0 4 * * *"
   backoffLimit: 3
