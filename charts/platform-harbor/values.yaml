@@ -14,6 +14,10 @@ bootstrap:
     schedule: "0 0 3 * * 0"
     deleteUntagged: true
     workers: 1
+  scan:
+    enabled: true
+    onPush: true
+    schedule: "0 0 4 * * *"
   backoffLimit: 3
   priorityClassName: ""
   resources:
@@ -44,6 +48,8 @@ harbor:
         size: 5Gi
       redis:
         size: 1Gi
+      trivy:
+        size: 10Gi
     imageChartStorage:
       type: s3
       disableredirect: true
@@ -148,6 +154,17 @@ harbor:
         memory: 128Mi
   trivy:
     enabled: false
+    image:
+      repository: goharbor/trivy-adapter-photon
+      tag: v2.14.6
+    timeout: 30m0s
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 2
+        memory: 2Gi
   database:
     internal:
       image:
