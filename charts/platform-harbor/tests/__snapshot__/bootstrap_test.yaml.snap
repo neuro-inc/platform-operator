@@ -19,7 +19,7 @@ should match snapshot:
       template:
         metadata:
           annotations:
-            checksum/script: 2a531363977f1b8b9d8da6f488526af6bf49f50fd1dee9e8f9583039ff042626
+            checksum/script: 8556468d30985f67bb47b02cea6556fd7ea2837fe10106f47b24547f2cd02818
           labels:
             app: platform-harbor
             chart: platform-harbor-1.0.0

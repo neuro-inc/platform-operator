@@ -24,12 +24,22 @@ REQUIRED = {
     "S3_ACCESS_KEY": (S3_SECRET, "REGISTRY_STORAGE_S3_ACCESSKEY"),
     "S3_SECRET_KEY": (S3_SECRET, "REGISTRY_STORAGE_S3_SECRETKEY"),
 }
+PROJECT_ACCESS = [{"resource": "repository", "action": action} for action in ("pull", "push", "delete")]
+if SCAN.get("enabled"):
+    PROJECT_ACCESS.extend(
+        [
+            {"resource": "artifact", "action": "read"},
+            {"resource": "artifact", "action": "list"},
+            {"resource": "artifact-addition", "action": "read"},
+            {"resource": "scanner", "action": "read"},
+        ]
+    )
 PERMISSIONS = [
     {"kind": "system", "namespace": "/", "access": [{"resource": "catalog", "action": "read"}]},
     {
         "kind": "project",
         "namespace": PROJECT,
-        "access": [{"resource": "repository", "action": action} for action in ("pull", "push", "delete")],
+        "access": PROJECT_ACCESS,
     },
 ]
 DESIRED = {"disable": False, "duration": -1}

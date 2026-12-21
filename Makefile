@@ -32,6 +32,7 @@ endif
 
 .PHONY: test_unit
 test_unit:
+	python3 -B -m unittest discover -s charts/platform-harbor/tests
 	helm unittest charts/*
 
 .PHONY: test_plugin

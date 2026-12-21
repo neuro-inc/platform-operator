@@ -30,6 +30,10 @@ sentry:
 {{- end }}
 {{- if eq .Values.argocdApplications.platformRegistry.upstream "harbor" }}
 upstreamRegistry:
+  {{- $values := .Values.argocdApplications.harbor.values }}
+  {{- if and (dig "harbor" "trivy" "enabled" false $values) (dig "bootstrap" "scan" "enabled" true $values) }}
+  harbor: {{ dig "upstreamRegistry" "harbor" true .Values.argocdApplications.platformRegistry.values }}
+  {{- end }}
   type: basic
   url: http://harbor-core
   project: {{ .Values.argocdApplications.harbor.project }}
