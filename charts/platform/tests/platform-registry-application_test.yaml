@@ -29,6 +29,28 @@ tests:
                 secretKeyRef:
                   name: harbor-platform-registry
                   key: password
+  - it: should enable Harbor scan support with Trivy
+    set:
+      argocdApplications.harbor.values.harbor.trivy.enabled: true
+    asserts:
+      - equal:
+          path: spec.source.helm.valuesObject.upstreamRegistry.harbor
+          value: true
+  - it: should respect disabled scanning
+    set:
+      argocdApplications.harbor.values.harbor.trivy.enabled: true
+      argocdApplications.harbor.values.bootstrap.scan.enabled: false
+    asserts:
+      - notExists:
+          path: spec.source.helm.valuesObject.upstreamRegistry.harbor
+  - it: should respect an explicit opt-out with Trivy enabled
+    set:
+      argocdApplications.harbor.values.harbor.trivy.enabled: true
+      argocdApplications.platformRegistry.values.upstreamRegistry.harbor: false
+    asserts:
+      - equal:
+          path: spec.source.helm.valuesObject.upstreamRegistry.harbor
+          value: false
   - it: should take the project from harbor
     set:
       argocdApplications.harbor.project: other
