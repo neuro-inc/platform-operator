@@ -57,6 +57,8 @@ tests:
     asserts:
       - hasDocuments:
           count: 2
+      - notExists:
+          path: spec.syncPolicy.automated
       - matchSnapshot: {}
   - it: registers production services without automatic sync
     set:
@@ -65,6 +67,8 @@ tests:
     asserts:
       - hasDocuments:
           count: 2
+      - notExists:
+          path: spec.syncPolicy.automated
       - matchSnapshot: {}
   - it: overrides default annotations per service
     set:
