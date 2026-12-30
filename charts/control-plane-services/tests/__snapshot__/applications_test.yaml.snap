@@ -1,0 +1,117 @@
+overrides default annotations per service:
+  1: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      annotations:
+        notifications.argoproj.io/subscribe.on-deployed.github: ""
+        team: platform
+      name: platform-service-versions-development
+      namespace: argocd
+    spec:
+      destination:
+        namespace: platform
+        server: https://kubernetes.default.svc
+      project: default
+      source:
+        helm:
+          releaseName: platform-service-versions
+          values: '{}'
+        path: charts/platform-service-versions
+        repoURL: https://github.com/neuro-inc/platform-service-versions
+        targetRevision: deploy-development
+      syncPolicy:
+        syncOptions:
+          - ServerSideApply=true
+registers development services without automatic sync:
+  1: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: api-development
+      namespace: gitops
+    spec:
+      destination:
+        namespace: custom
+        server: https://cluster
+      project: control-plane
+      source:
+        helm:
+          releaseName: api-server
+          values: |-
+            feature:
+              enabled: false
+            replicas: 2
+        path: charts/api
+        repoURL: https://example.com/repo
+        targetRevision: deploy-development
+      syncPolicy:
+        syncOptions:
+          - ServerSideApply=true
+  2: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: platform-service-versions-development
+      namespace: gitops
+    spec:
+      destination:
+        namespace: shared
+        server: https://cluster
+      project: control-plane
+      source:
+        helm:
+          releaseName: platform-service-versions
+          values: '{}'
+        path: charts/platform-service-versions
+        repoURL: https://github.com/neuro-inc/platform-service-versions
+        targetRevision: deploy-development
+      syncPolicy:
+        syncOptions:
+          - ServerSideApply=true
+registers production services without automatic sync:
+  1: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: api-production
+      namespace: gitops
+    spec:
+      destination:
+        namespace: custom
+        server: https://cluster
+      project: control-plane
+      source:
+        helm:
+          releaseName: api-server
+          values: |-
+            feature:
+              enabled: false
+            replicas: 2
+        path: charts/api
+        repoURL: https://example.com/repo
+        targetRevision: deploy-production
+      syncPolicy:
+        syncOptions:
+          - ServerSideApply=true
+  2: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: platform-service-versions-production
+      namespace: gitops
+    spec:
+      destination:
+        namespace: shared
+        server: https://cluster
+      project: control-plane
+      source:
+        helm:
+          releaseName: platform-service-versions
+          values: '{}'
+        path: charts/platform-service-versions
+        repoURL: https://github.com/neuro-inc/platform-service-versions
+        targetRevision: deploy-production
+      syncPolicy:
+        syncOptions:
+          - ServerSideApply=true

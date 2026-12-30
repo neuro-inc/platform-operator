@@ -1,0 +1,39 @@
+{{- $owners := dict }}
+{{- range $name, $service := .Values.services }}
+{{- if $service.enabled }}
+{{- if not $.Values.environment }}
+{{- fail (printf "environment is required when service %s is enabled" $name) }}
+{{- end }}
+{{- $application := printf "%s-%s" $service.chart $.Values.environment }}
+{{- if hasKey $owners $application }}
+{{- fail (printf "services %s and %s both define Application %s" (get $owners $application) $name $application) }}
+{{- end }}
+{{- $_ := set $owners $application $name }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $application | quote }}
+  namespace: {{ $.Values.argocd.namespace | quote }}
+  {{- with mergeOverwrite (dict) ($.Values.annotations | default dict) ($service.annotations | default dict) }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  project: {{ $.Values.project | quote }}
+  source:
+    repoURL: {{ $service.repoURL | quote }}
+    targetRevision: {{ printf "deploy-%s" $.Values.environment | quote }}
+    path: {{ printf "charts/%s" $service.chart | quote }}
+    helm:
+      releaseName: {{ $service.releaseName | quote }}
+      values: |-
+        {{- $service.values | default dict | toYaml | nindent 8 }}
+  destination:
+    server: {{ $.Values.destination.server | quote }}
+    namespace: {{ default $.Values.destination.namespace $service.namespace | quote }}
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
+{{- end }}
+{{- end }}

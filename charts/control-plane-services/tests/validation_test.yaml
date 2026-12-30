@@ -1,0 +1,103 @@
+suite: control-plane-services validation
+templates:
+  - templates/applications.yaml
+tests:
+  - it: rejects staging without services
+    set:
+      environment: staging
+    asserts:
+      - failedTemplate:
+          errorPattern: environment
+  - it: rejects unknown key enviroment
+    set:
+      environment: development
+      enviroment: development
+    asserts:
+      - failedTemplate:
+          errorPattern: 'enviroment'
+  - it: rejects unknown key repoUrl
+    set:
+      environment: development
+      services.platform-service-versions.repoUrl: https://example.com
+    asserts:
+      - failedTemplate:
+          errorPattern: 'repoUrl'
+  - it: rejects unknown key namespase
+    set:
+      environment: development
+      argocd.namespase: gitops
+    asserts:
+      - failedTemplate:
+          errorPattern: 'namespase'
+  - it: rejects unknown key name
+    set:
+      environment: development
+      destination.name: cluster
+    asserts:
+      - failedTemplate:
+          errorPattern: 'destination.*\bname\b'
+  - it: rejects invalid service names
+    set:
+      environment: development
+      services:
+        Foo.Bar: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: 'Foo\.Bar'
+  - it: rejects invalid chart names
+    set:
+      environment: development
+      services.platform-service-versions.chart: Foo.Bar
+    asserts:
+      - failedTemplate:
+          errorPattern: 'platform-service-versions.*chart.*pattern'
+  - it: names both services for duplicate Applications
+    set:
+      environment: development
+      services:
+        first:
+          enabled: true
+          repoURL: https://example.com/repo
+          chart: api
+          releaseName: one
+        second:
+          enabled: true
+          repoURL: https://example.com/repo
+          chart: api
+          releaseName: two
+    asserts:
+      - failedTemplate:
+          errorMessage: services first and second both define Application api-development
+  - it: identifies the service missing repoURL
+    set:
+      environment: development
+      services:
+        incomplete:
+          enabled: true
+          chart: api
+          releaseName: api
+    asserts:
+      - failedTemplate:
+          errorPattern: 'incomplete.*repoURL'
+  - it: identifies the service missing chart
+    set:
+      environment: development
+      services:
+        incomplete:
+          enabled: true
+          repoURL: https://example.com/repo
+          releaseName: api
+    asserts:
+      - failedTemplate:
+          errorPattern: 'incomplete.*chart'
+  - it: identifies the service missing releaseName
+    set:
+      environment: development
+      services:
+        incomplete:
+          enabled: true
+          repoURL: https://example.com/repo
+          chart: api
+    asserts:
+      - failedTemplate:
+          errorPattern: 'incomplete.*releaseName'

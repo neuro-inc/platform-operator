@@ -1,0 +1,4 @@
+apiVersion: v2
+name: control-plane-services
+description: Register control-plane services as Argo CD Applications.
+version: 0.1.0

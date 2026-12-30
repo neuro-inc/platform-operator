@@ -1,0 +1,83 @@
+suite: control-plane-services applications
+templates:
+  - templates/applications.yaml
+tests:
+  - it: renders nothing with default values
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: disables services by default in development
+    set:
+      environment: development
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: skips disabled and unset services
+    set:
+      environment: development
+      global:
+        region: eu
+      services:
+        disabled:
+          enabled: false
+        unset: {}
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: requires environment for an enabled service
+    set:
+      services.platform-service-versions.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: environment is required when service platform-service-versions is enabled
+  - it: registers development services without automatic sync
+    set: &development
+      environment: development
+      argocd:
+        namespace: gitops
+      project: control-plane
+      destination:
+        server: https://cluster
+        namespace: shared
+      services:
+        platform-service-versions:
+          enabled: true
+        disabled:
+          enabled: false
+        example:
+          enabled: true
+          repoURL: https://example.com/repo
+          chart: api
+          releaseName: api-server
+          namespace: custom
+          values:
+            replicas: 2
+            feature:
+              enabled: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - matchSnapshot: {}
+  - it: registers production services without automatic sync
+    set:
+      <<: *development
+      environment: production
+    asserts:
+      - hasDocuments:
+          count: 2
+      - matchSnapshot: {}
+  - it: overrides default annotations per service
+    set:
+      environment: development
+      annotations:
+        team: platform
+        notifications.argoproj.io/subscribe.on-deployed.github: default
+      services:
+        platform-service-versions:
+          enabled: true
+          annotations:
+            notifications.argoproj.io/subscribe.on-deployed.github: ""
+    asserts:
+      - hasDocuments:
+          count: 1
+      - matchSnapshot: {}

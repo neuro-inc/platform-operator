@@ -1,0 +1,13 @@
+annotations: {}
+argocd:
+  namespace: argocd
+project: default
+destination:
+  server: https://kubernetes.default.svc
+  namespace: platform
+services:
+  platform-service-versions:
+    enabled: false
+    repoURL: https://github.com/neuro-inc/platform-service-versions
+    chart: platform-service-versions
+    releaseName: platform-service-versions
