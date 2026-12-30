@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["argocd", "project", "destination", "services"],
+  "properties": {
+    "global": { "type": "object" },
+    "annotations": { "$ref": "#/definitions/annotations" },
+    "environment": { "enum": ["development", "production"] },
+    "argocd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["namespace"],
+      "properties": {
+        "namespace": { "$ref": "#/definitions/nonEmptyString" }
+      }
+    },
+    "project": { "$ref": "#/definitions/nonEmptyString" },
+    "destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["server", "namespace"],
+      "properties": {
+        "server": { "$ref": "#/definitions/nonEmptyString" },
+        "namespace": { "$ref": "#/definitions/nonEmptyString" }
+      }
+    },
+    "services": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/serviceName" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "annotations": { "$ref": "#/definitions/annotations" },
+          "enabled": { "type": "boolean", "default": false },
+          "repoURL": { "$ref": "#/definitions/nonEmptyString" },
+          "chart": { "$ref": "#/definitions/serviceName" },
+          "releaseName": { "$ref": "#/definitions/nonEmptyString" },
+          "namespace": { "$ref": "#/definitions/nonEmptyString" },
+          "values": { "type": "object" }
+        },
+        "if": {
+          "required": ["enabled"],
+          "properties": { "enabled": { "const": true } }
+        },
+        "then": { "required": ["repoURL", "chart", "releaseName"] }
+      }
+    }
+  },
+  "definitions": {
+    "annotations": { "type": "object", "additionalProperties": { "type": "string" } },
+    "serviceName": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" },
+    "nonEmptyString": { "type": "string", "minLength": 1 }
+  }
+}
