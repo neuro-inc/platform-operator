@@ -85,3 +85,64 @@ tests:
       - hasDocuments:
           count: 1
       - matchSnapshot: {}
+  - it: automates only the opted-in development service
+    set:
+      environment: development
+      services:
+        example:
+          enabled: true
+          automated: true
+          repoURL: https://example.com/repo
+          chart: api
+          releaseName: api-server
+        platform-service-versions:
+          enabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.syncPolicy
+          value:
+            automated:
+              prune: false
+              selfHeal: false
+            syncOptions:
+              - ServerSideApply=true
+        documentIndex: 0
+      - notExists:
+          path: spec.syncPolicy.automated
+        documentIndex: 1
+      - matchSnapshot: {}
+  - it: keeps development sync manual when automated is false
+    set: &manual
+      environment: development
+      services.platform-service-versions.enabled: true
+      services.platform-service-versions.automated: false
+    asserts: &manualAsserts
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.syncPolicy
+          value:
+            syncOptions:
+              - ServerSideApply=true
+  - it: keeps production sync manual when automated is false
+    set:
+      <<: *manual
+      environment: production
+    asserts: *manualAsserts
+  - it: skips disabled automated services in development
+    set: &disabled
+      environment: development
+      services.example.enabled: false
+      services.example.automated: true
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: skips disabled automated services in production
+    set:
+      <<: *disabled
+      environment: production
+    asserts:
+      - hasDocuments:
+          count: 0

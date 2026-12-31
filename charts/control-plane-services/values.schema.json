@@ -33,6 +33,7 @@
         "additionalProperties": false,
         "properties": {
           "annotations": { "$ref": "#/definitions/annotations" },
+          "automated": { "type": "boolean", "default": false },
           "enabled": { "type": "boolean", "default": false },
           "repoURL": { "$ref": "#/definitions/nonEmptyString" },
           "chart": { "$ref": "#/definitions/serviceName" },

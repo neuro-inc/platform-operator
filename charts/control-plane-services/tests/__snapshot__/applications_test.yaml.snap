@@ -1,3 +1,49 @@
+automates only the opted-in development service:
+  1: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: api-development
+      namespace: argocd
+    spec:
+      destination:
+        namespace: platform
+        server: https://kubernetes.default.svc
+      project: default
+      source:
+        helm:
+          releaseName: api-server
+          values: '{}'
+        path: charts/api
+        repoURL: https://example.com/repo
+        targetRevision: deploy-development
+      syncPolicy:
+        automated:
+          prune: false
+          selfHeal: false
+        syncOptions:
+          - ServerSideApply=true
+  2: |
+    apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: platform-service-versions-development
+      namespace: argocd
+    spec:
+      destination:
+        namespace: platform
+        server: https://kubernetes.default.svc
+      project: default
+      source:
+        helm:
+          releaseName: platform-service-versions
+          values: '{}'
+        path: charts/platform-service-versions
+        repoURL: https://github.com/neuro-inc/platform-service-versions
+        targetRevision: deploy-development
+      syncPolicy:
+        syncOptions:
+          - ServerSideApply=true
 overrides default annotations per service:
   1: |
     apiVersion: argoproj.io/v1alpha1
