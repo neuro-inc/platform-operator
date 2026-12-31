@@ -101,3 +101,19 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: 'incomplete.*releaseName'
+  - it: rejects automated sync in production
+    set:
+      environment: production
+      services.platform-service-versions.enabled: true
+      services.platform-service-versions.automated: true
+    asserts:
+      - failedTemplate:
+          errorMessage: 'service platform-service-versions: production sync is manual'
+  - it: rejects non-boolean automated
+    set:
+      environment: development
+      services.platform-service-versions.enabled: true
+      services.platform-service-versions.automated: "true"
+    asserts:
+      - failedTemplate:
+          errorPattern: 'platform-service-versions.*automated.*boolean'

@@ -4,6 +4,9 @@
 {{- if not $.Values.environment }}
 {{- fail (printf "environment is required when service %s is enabled" $name) }}
 {{- end }}
+{{- if and $service.automated (eq $.Values.environment "production") }}
+{{- fail (printf "service %s: production sync is manual" $name) }}
+{{- end }}
 {{- $application := printf "%s-%s" $service.chart $.Values.environment }}
 {{- if hasKey $owners $application }}
 {{- fail (printf "services %s and %s both define Application %s" (get $owners $application) $name $application) }}
@@ -33,6 +36,11 @@ spec:
     server: {{ $.Values.destination.server | quote }}
     namespace: {{ default $.Values.destination.namespace $service.namespace | quote }}
   syncPolicy:
+    {{- if and $service.automated (eq $.Values.environment "development") }}
+    automated:
+      prune: false
+      selfHeal: false
+    {{- end }}
     syncOptions:
       - ServerSideApply=true
 {{- end }}
